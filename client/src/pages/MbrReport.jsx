@@ -594,30 +594,8 @@ export default function MbrReport() {
   const ai = ga4?.aiReferrals;
   const events = ga4?.events || {};
 
-  // First-party overlay metadata (Option A source policy). When the Mavro
-  // tracker covers a window, volume metrics come from our own store and GA4's
-  // number is kept in ga4Reported for the secondary line. Deltas are only
-  // shown when both windows share a source — mixing methodologies in a MoM %
-  // would fake growth/decline.
-  const audSrc = ga4?.audienceSource || null;
-  const ga4Rep = ga4?.ga4Reported || null;
-  const isMavroAud = audSrc?.current === 'mavro' || audSrc?.current === 'blend';
-  const isBlend = audSrc?.current === 'blend';
-  const sameSrcMoM = !audSrc || audSrc.current === audSrc.previous;
-  const volDelta = (cur, prev) => (sameSrcMoM ? deltaPct(cur, prev) : null);
-  const mavroSince = ga4?.mavroPartialFrom
-    ? new Date(ga4.mavroPartialFrom).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-    : null;
-  // Outage days in the current window are GA4-filled (config/trackingOutages.js)
-  const outageLabel = (ga4?.mavroOutages || [])
-    .map((o) => [o.from, o.to].map((d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })).join('–'))
-    .join(', ');
-  const blendNote = outageLabel ? `GA4 for ${outageLabel} (tracking outage)` : 'GA4 before tracking';
-  const srcHint = (ga4Val) => (isBlend
-    ? `${mavroSince ? `Analytics since ${mavroSince}, GA4 before` : `Analytics + ${blendNote}`} · GA4: ${fmtNum(ga4Val)}`
-    : isMavroAud
-      ? `Analytics${mavroSince ? ` (since ${mavroSince})` : ''} · GA4: ${fmtNum(ga4Val)}`
-      : audSrc ? 'via GA4' : undefined);
+  // Every audience number on this page is GA4's own (Dec 2026 — first-party
+  // overlay retired at the owner's request).
 
   const trendData = useMemo(
     () => (ga4?.trend || []).map((r) => ({ date: r.date, Users: r.users, Sessions: r.sessions })),
@@ -872,12 +850,12 @@ export default function MbrReport() {
           {/* ============ AUDIENCE ============ */}
           <SectionHeading id="sec-audience">Audience — {monthLabel}</SectionHeading>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-            <StatTile i={0} icon={Users} label="Total users" value={fmtNum(ov.current.users)} delta={volDelta(ov.current.users, ov.previous.users)} hint={srcHint(ga4Rep?.current?.users)} />
-            <StatTile i={1} icon={UserPlus} label="New users" value={fmtNum(ov.current.newUsers)} delta={deltaPct(ov.current.newUsers, ov.previous.newUsers)} hint={isMavroAud ? 'via GA4' : undefined} />
-            <StatTile i={2} icon={Activity} label="Sessions" value={fmtNum(ov.current.sessions)} delta={volDelta(ov.current.sessions, ov.previous.sessions)} hint={srcHint(ga4Rep?.current?.sessions)} />
-            <StatTile i={3} icon={Eye} label="Page views" value={fmtNum(ov.current.pageViews)} delta={volDelta(ov.current.pageViews, ov.previous.pageViews)} hint={srcHint(ga4Rep?.current?.pageViews)} />
-            <StatTile i={4} icon={TrendingUp} label="Engagement rate" value={`${Math.round(ov.current.engagementRate * 100)}%`} delta={deltaPct(ov.current.engagementRate, ov.previous.engagementRate)} hint={isMavroAud ? 'via GA4' : undefined} />
-            <StatTile i={5} icon={Clock} label="Avg time / user" value={fmtDuration(ov.current.avgEngagementSec)} delta={deltaPct(ov.current.avgEngagementSec, ov.previous.avgEngagementSec)} hint={isMavroAud ? 'via GA4' : undefined} />
+            <StatTile i={0} icon={Users} label="Total users" value={fmtNum(ov.current.users)} delta={deltaPct(ov.current.users, ov.previous.users)} />
+            <StatTile i={1} icon={UserPlus} label="New users" value={fmtNum(ov.current.newUsers)} delta={deltaPct(ov.current.newUsers, ov.previous.newUsers)} />
+            <StatTile i={2} icon={Activity} label="Sessions" value={fmtNum(ov.current.sessions)} delta={deltaPct(ov.current.sessions, ov.previous.sessions)} />
+            <StatTile i={3} icon={Eye} label="Page views" value={fmtNum(ov.current.pageViews)} delta={deltaPct(ov.current.pageViews, ov.previous.pageViews)} />
+            <StatTile i={4} icon={TrendingUp} label="Engagement rate" value={`${Math.round(ov.current.engagementRate * 100)}%`} delta={deltaPct(ov.current.engagementRate, ov.previous.engagementRate)} />
+            <StatTile i={5} icon={Clock} label="Avg time / user" value={fmtDuration(ov.current.avgEngagementSec)} delta={deltaPct(ov.current.avgEngagementSec, ov.previous.avgEngagementSec)} />
           </div>
 
           {compare3 && (
@@ -886,10 +864,10 @@ export default function MbrReport() {
                 <DataTable
                   columns={['Metric', periodLabels.current, periodLabels.previous, periodLabels.previous2]}
                   rows={[
-                    { name: `Total users${isMavroAud ? ' · Analytics' : ''}`, cur: ov.current.users, prev: ov.previousFull?.users, prev2: ov.previous2?.users },
+                    { name: 'Total users', cur: ov.current.users, prev: ov.previousFull?.users, prev2: ov.previous2?.users },
                     { name: 'New users', cur: ov.current.newUsers, prev: ov.previousFull?.newUsers, prev2: ov.previous2?.newUsers },
-                    { name: `Sessions${isMavroAud ? ' · Analytics' : ''}`, cur: ov.current.sessions, prev: ov.previousFull?.sessions, prev2: ov.previous2?.sessions },
-                    { name: `Page views${isMavroAud ? ' · Analytics' : ''}`, cur: ov.current.pageViews, prev: ov.previousFull?.pageViews, prev2: ov.previous2?.pageViews },
+                    { name: 'Sessions', cur: ov.current.sessions, prev: ov.previousFull?.sessions, prev2: ov.previous2?.sessions },
+                    { name: 'Page views', cur: ov.current.pageViews, prev: ov.previousFull?.pageViews, prev2: ov.previous2?.pageViews },
                     { name: 'Engagement rate', cur: `${Math.round(ov.current.engagementRate * 100)}%`, prev: `${Math.round((ov.previousFull?.engagementRate || 0) * 100)}%`, prev2: `${Math.round((ov.previous2?.engagementRate || 0) * 100)}%` },
                     { name: 'AI referral sessions', cur: ai?.currentSessions, prev: ai?.previousFullSessions, prev2: ai?.previous2Sessions },
                     ...eventTiles.map((t) => ({
@@ -918,7 +896,7 @@ export default function MbrReport() {
 
           <div className="mt-3">
             <Card
-              caption={ga4?.trendSource === 'blend' ? `Daily · Analytics + ${blendNote}` : ga4?.trendSource === 'mavro' ? 'Daily · Analytics' : 'Daily'}
+              caption="Daily"
               title={compare3 ? 'Users — 3-month overlay (by day of period)' : 'Users & Sessions'}
               icon={Activity}
             >
@@ -1094,7 +1072,7 @@ export default function MbrReport() {
 
           {/* ============ CONTENT ============ */}
           <SectionHeading id="sec-content">Content</SectionHeading>
-          <Card caption={ga4?.pagesSource === 'mavro' ? `Pages · Analytics${ga4?.mavroPartialFrom ? ' (since ' + new Date(ga4.mavroPartialFrom).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ')' : ''}` : 'Pages'} title="Top pages" icon={Eye}>
+          <Card caption="Pages" title="Top pages" icon={Eye}>
             <DataTable
               columns={['Page', 'Views', 'Users', 'Avg time']}
               rows={(ga4.topPages || []).slice(0, 12)}
@@ -1208,7 +1186,7 @@ export default function MbrReport() {
             </Card>
           </div>
           <div className="grid lg:grid-cols-3 gap-3 mt-3 pb-8">
-            <Card caption={ga4?.devicesSource === 'mavro' ? `Devices · Analytics${ga4?.mavroPartialFrom ? ' (since ' + new Date(ga4.mavroPartialFrom).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ')' : ''}` : 'Devices'} title="Device split" icon={MonitorSmartphone}>
+            <Card caption="Devices" title="Device split" icon={MonitorSmartphone}>
               <BarRows rows={(ga4.devices || []).map((d) => ({ label: d.device, value: d.users }))} />
             </Card>
             <Card caption="Geography" title="Top countries" icon={Globe} className="lg:col-span-2">

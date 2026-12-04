@@ -26,7 +26,6 @@ const { getSources, getSource, getHostScope } = require('../services/google/mbrS
 const { MBR_SECTIONS, sectionByKey } = require('../config/mbrSections');
 const mbrExportService = require('../services/mbrExportService');
 const mbrPagesService = require('../services/mbrPagesService');
-const mavroMbrService = require('../services/mavroMbrService');
 
 // ===================================
 // In-memory response cache
@@ -156,24 +155,16 @@ const getGa4Report = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, `GA4 not configured for source "${source?.key || 'unknown'}" (MBR_SOURCES / GA4_PROPERTY_ID / GOOGLE_SERVICE_ACCOUNT_JSON)`, 503);
   }
   const ranges = resolveRanges(req.query);
-  const cacheKey = `ga4:v11:${source.key}:${ranges.current.startDate}:${ranges.current.endDate}`;
+  const cacheKey = `ga4:v12:${source.key}:${ranges.current.startDate}:${ranges.current.endDate}`;
 
   const cached = cacheGet(cacheKey);
   if (cached) return ApiResponse.success(res, { ...cached, cached: true });
 
+  // GA4-only (Dec 2026, owner's decision): the first-party overlay
+  // (mavroMbrService.applyOverlay) is no longer applied — GA4 counts more
+  // than our tracker, so the MBR reports GA4's numbers as-is.
   const report = await ga4Service.getMbrReport(ranges, source.ga4PropertyId, getHostScope(source), source.label, source.credentialsEnv);
-  let payload = { ranges, source: source.key, ...report };
-
-  // First-party overlay (source policy Option A) — shared with the Excel
-  // export so the page and the download never disagree.
-  if (source.websiteSlug) {
-    try {
-      payload = { ranges, source: source.key, ...(await mavroMbrService.applyOverlay(report, source.websiteSlug, ranges)) };
-    } catch (err) {
-      // Overlay failure must never take down the GA4 report — fall through
-      console.warn('[mbr] mavro overlay failed:', err.message);
-    }
-  }
+  const payload = { ranges, source: source.key, ...report };
 
   cacheSet(cacheKey, payload);
   return ApiResponse.success(res, payload);

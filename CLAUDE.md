@@ -450,6 +450,8 @@ Full record: PROJECT_CONTEXT.md §Phase 12. Invariants:
 
 ### MBR data sourcing
 
+> **⛔ SUPERSEDED (4 Dec 2026): the MBR is GA4-ONLY.** At the owner's request the first-party overlay was switched off — GA4 reports more users/sessions/page views than our tracker, so `/api/mbr/ga4` and the Excel export now return GA4's numbers untouched (no `audienceSource` / `ga4Reported` / `*Source` / `mavro*` fields; cache key `ga4:v12:`). `mavroMbrService.js` + `trackingOutages.js` stay in the repo but are NOT called. Do not re-wire `applyOverlay` without an explicit new ask. The bullets below describe the retired overlay, kept for history. (The `/analytics` page is unaffected — it is first-party by design.)
+
 - **MBR volume metrics come from OUR analytics store, not GA4, wherever the tracker covers the window.** `src/services/mavroMbrService.js` supplies users / sessions / page views / daily trend / top pages / devices; `mbrController.getGa4Report` merges it over the GA4 payload. GA4 stays authoritative for geo, channels, AI referrals, conversions; GSC untouched. **NEVER `max(GA4, ours)`** — one methodology per window, always labelled.
 - **Windows are labelled, never silently mixed.** `audienceSource` / `trendSource` / `pagesSource` / `devicesSource` mark each window `mavro` | `ga4` | `blend`. A window that straddles the tracker install date BLENDS: GA4 daily rows before the install day + our rows from it. Fully-covered windows are pure Mavro; fully-uncovered are pure GA4.
 - **Coverage is judged by DAY, not timestamp.** A range starting on the install date counts as covered even though the first event landed mid-morning. `mavroPartialFrom` drives the "(since 8 Jul)" caption and disappears on its own once a whole month post-install exists.
