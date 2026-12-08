@@ -105,7 +105,8 @@
         "type": "awct",
         "parameter": [
           { "type": "TEMPLATE", "key": "conversionId", "value": "18231051715" },
-          { "type": "TEMPLATE", "key": "conversionLabel", "value": "hXXrCKL9lMIcEMOLn_VD" },
+          { "type": "TEMPLATE", "key": "conversionLabel", "value": "8uXxCOa6y8cdEMOLn_VD" },
+          { "type": "TEMPLATE", "key": "orderId", "value": "{{DLV - lead_id}}" },
           { "type": "BOOLEAN", "key": "enableConversionLinker", "value": "true" }
         ],
         "fingerprint": "0",
@@ -192,6 +193,21 @@
               { "type": "TEMPLATE", "key": "arg1", "value": "generate_lead" }
             ]
           }
+        ],
+        "fingerprint": "0"
+      }
+    ],
+    "variable": [
+      {
+        "accountId": "6361809459",
+        "containerId": "255993999",
+        "variableId": "30",
+        "name": "DLV - lead_id",
+        "type": "v",
+        "parameter": [
+          { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
+          { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
+          { "type": "TEMPLATE", "key": "name", "value": "lead_id" }
         ],
         "fingerprint": "0"
       }

@@ -106,7 +106,7 @@ export default function LpLeadForm({ location = 'hero', dark = false }) {
     setError('');
     track('cta_click', { cta: 'lead_submit', location });
     try {
-      await submitPublicLead({
+      const res = await submitPublicLead({
         website: websiteId,
         name: form.name.trim(),
         phone: form.phone.trim(),
@@ -125,7 +125,12 @@ export default function LpLeadForm({ location = 'hero', dark = false }) {
       });
       // GA4 + Google Ads conversion signal. The backend emits the authoritative
       // form_submit on save, so we only push the marketing conversion here.
-      trackLead({ form: LP_FORM_ID, location, interest: form.interest, lead_intent: form.intent, lead_timeline: form.timeline });
+      // Only a SAVED lead carries an id. The backend answers a repeat submit
+      // (same email within 10 min) and bot-flagged submits with 200 and no
+      // data — those show the same thank-you but must not count as a
+      // conversion. The id doubles as the Ads transaction id (dedupe).
+      const leadId = res?.data?.data?.id;
+      trackLead(leadId, { form: LP_FORM_ID, location, interest: form.interest, lead_intent: form.intent, lead_timeline: form.timeline });
       setStatus('success');
       setForm({ name: '', phone: '', email: '', interest: '', ...Object.fromEntries(QUALIFIERS.map((q) => [q.key, ''])) });
       setConsent(false);

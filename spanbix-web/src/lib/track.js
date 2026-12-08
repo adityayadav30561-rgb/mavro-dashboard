@@ -58,19 +58,39 @@ export const trackCall = (location) => track('call_click', { location });
 // ALWAYS call this AFTER the submit API resolves. Never on a click, a
 // validation failure, or the honeypot branch — those would be phantom
 // conversions that both ad platforms would then optimise towards.
-export const trackLead = (extra = {}) => {
-  if (typeof window === 'undefined') return;
+//
+// `leadId` is REQUIRED: the id of the Lead row the backend just saved. It is
+// the conversion's transaction id. GTM maps `lead_id` onto the Google Ads
+// conversion tag's Transaction ID, so Google drops any repeat of the same id,
+// and Meta gets it as `eventID` for the same reason. No id = no saved lead
+// (the backend answers a duplicate or bot submit with 200 and no data), so
+// nothing fires.
+const firedLeadIds = new Set();
+
+export const trackLead = (leadId, extra = {}) => {
+  if (typeof window === 'undefined' || !leadId) return;
+  const id = String(leadId);
+  // Same lead, same page view: never push twice (re-render, double resolve).
+  if (firedLeadIds.has(id)) return;
+  firedLeadIds.add(id);
 
   // Google: GTM listens for `generate_lead` and fires the Ads conversion tag.
+  // `lead_id` is set on every push so a stale value from an earlier push in
+  // the dataLayer model can never be reused as this conversion's id.
   window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({ event: 'generate_lead', ...extra });
+  window.dataLayer.push({ event: 'generate_lead', ...extra, lead_id: id });
 
   // Meta: the standard `Lead` event Meta Ads optimises and reports against.
   // Guarded because the pixel is env-gated (absent in local dev / previews).
   if (typeof window.fbq === 'function') {
-    window.fbq('track', 'Lead', {
-      content_name: extra.interest || undefined,
-      content_category: extra.form || undefined,
-    });
+    window.fbq(
+      'track',
+      'Lead',
+      {
+        content_name: extra.interest || undefined,
+        content_category: extra.form || undefined,
+      },
+      { eventID: id },
+    );
   }
 };
